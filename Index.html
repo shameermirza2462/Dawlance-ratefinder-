@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#003B73" />
+  <title>Dawlance RateFinder Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --navy: #003B73;
+      --navy-dark: #002347;
+      --red: #E31837;
+      --bg: #eef2f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #dbe3ee;
+      --ok: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .watermark {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.04;
+      font-size: clamp(3rem, 12vw, 7rem);
+      font-weight: 900;
+      letter-spacing: 0.25em;
+      color: var(--navy);
+      user-select: none;
+      z-index: 0;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(90deg, var(--navy-dark), var(--navy));
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 4px 16px rgba(0, 35, 71, 0.22);
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      overflow-x: auto;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .brand-tag {
+      background: var(--red);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.06em;
+    }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    button, select, input, textarea { font-family: inherit; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    header button {
+      background: rgba(255,255,255,0.12);
+      border-color: rgba(255,255,255,0.24);
+      color: #fff;
+    }
+    header button:hover { background: rgba(255,255,255,0.22); }
+    header button.active { background: var(--ok); border-color: var(--ok); }
+    button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+    button.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    button.danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+    .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { position: relative; }
+    .field label { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 0.9rem; background: #fff; }
+    .full { grid-column: 1 / -1; }
+
+    .suggest-box {
+      position: absolute; left: 0; right: 0; top: 100%;
+      background: #fff; border: 1px solid var(--navy); border-radius: 10px;
+      margin-top: 4px; max-height: 260px; overflow: auto; z-index: 40;
+      box-shadow: 0 12px 28px rgba(0, 35, 71, 0.18); display: none;
+    }
+    .suggest-box.open { display: block; }
+    .suggest-item { padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; font-size: 0.86rem; }
+    .suggest-item:hover { background: #e8f1fb; }
+    .suggest-item.add-new { background: #fff5f7; color: var(--red); font-weight: 700; border-bottom: 0; }
+
+    .toolbar { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 760px) { .toolbar { grid-template-columns: 1fr; } }
+    .search-box { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px 6px 4px 12px; }
+    .search-box input { flex: 1; min-width: 0; border: 0; outline: none; font-size: 0.96rem; padding: 7px 4px; background: transparent; }
+    .cats { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .cat.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+    .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 12px; }
+    .kpi .lbl { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .kpi .val { font-size: 1.15rem; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .val.ok { color: var(--ok); }
+    .kpi .val.neg { color: var(--red); }
+    .dealer-only.hidden { display: none !important; }
+    .panel { display: none; }
+    .panel.open { display: block; }
+    textarea { width: 100%; min-height: 100px; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.88rem; margin-bottom: 8px; }
+    .list { max-height: 520px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); cursor: pointer; }
+    .row.active { border-color: var(--navy); background: #e8f1fb; }
+
+    /* Standalone preview modal fallback */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 70;
+      background: rgba(2, 6, 23, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 1160px; height: 88vh;
+      background: #fff; border-radius: 16px; overflow: hidden;
+      display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .modal-head {
+      background: var(--navy-dark); color: #fff;
+      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .modal-frame { flex: 1; width: 100%; border: 0; background: var(--bg); }
+
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; background: var(--navy-dark); color: #fff;
+      padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; opacity: 0; transform: translateY(8px);
+      transition: 0.2s; z-index: 80; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="watermark" aria-hidden="true">DAWLANCE</div>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-tag">DAWLANCE</span>
+        <strong>RateFinder Pro</strong>
+        <span id="counter" style="font-size:0.82rem;opacity:0.85;">0 models</span>
+      </div>
+      <div class="actions">
+        <button id="openAppBtn" type="button">Open App</button>
+        <button id="cvBtn" type="button">Customer View: OFF</button>
+        <button id="bulkToggle" type="button">Bulk Update</button>
+        <button id="importToggle" type="button">Import / Backup</button>
+        <button id="resetBtn" type="button">Reset Seed</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="card" style="border-left:4px solid var(--red);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>Quick Rate Update &amp; Model Lookup</strong>
+        <span id="quickBadge" style="font-size:0.78rem;color:var(--muted);">Type model name to pick or add as new</span>
+      </div>
+      <div class="form-grid">
+        <div class="field full">
+          <label>Model Name</label>
+          <input id="quickModel" autocomplete="off" placeholder="Type model e.g. 91999, Avante, Sprinter..." />
+          <div id="suggestBox" class="suggest-box"></div>
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <select id="quickCat">
+            <option>REF</option><option>DF</option><option>WM</option><option>AWM</option>
+            <option>MWO</option><option>AC</option><option>WD</option><option>SDA</option>
+            <option>HBO</option><option>DW</option><option>TV</option><option>OTHER</option>
+          </select>
+        </div>
+        <div class="field"><label>MRP (Rs)</label><input id="quickMrp" type="number" /></div>
+        <div class="field dealer-only"><label>Purchase Rate (Rs)</label><input id="quickPurchase" type="number" /></div>
+        <div class="field"><label>Web Net Rate (Rs)</label><input id="quickWeb" type="number" placeholder="Optional" /></div>
+        <div class="field full"><label>Note / Tag</label><input id="quickNote" placeholder="Optional note" /></div>
+        <div class="full" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="quickSaveBtn" class="ok" type="button">Update Selected Model</button>
+          <button id="quickAddBtn" class="primary" type="button">+ Add as New Model</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="bulkPanel" class="card panel">
+      <h3 style="margin:0 0 6px;">Bulk Rate Update</h3>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:0.84rem;">Applies to currently filtered models.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <select id="bulkField">
+          <option value="mrp">MRP</option>
+          <option value="purchase">Purchase Rate</option>
+          <option value="webRate">Web Rate</option>
+          <option value="both">MRP &amp; Purchase Together</option>
+        </select>
+        <select id="bulkMode">
+          <option value="pct">Percentage (%)</option>
+          <option value="rs">Fixed Amount (Rs)</option>
+        </select>
+        <input id="bulkVal" type="number" step="0.1" placeholder="e.g. 5 or -1000" style="width:150px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;" />
+        <button id="applyBulkBtn" class="primary" type="button">Apply Update</button>
+      </div>
+    </div>
+
+    <div id="importPanel" class="card panel">
+      <h3 style="margin:0 0 8px;">Bulk Text Import, JSON Backup &amp; Export</h3>
+      <textarea id="pasteBox" placeholder="Paste lines like:&#10;REF 91999 Silver | 125,000 | 115,000"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="importLinesBtn" class="ok" type="button">Import Lines</button>
+        <button id="swapBtn" type="button">Swap MRP / Purchase on Last Import</button>
+        <button id="exportCsvBtn" type="button">Export CSV</button>
+        <button id="exportJsonBtn" type="button">Backup JSON</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);padding:7px 12px;border-radius:9px;font-size:0.84rem;font-weight:600;cursor:pointer;">
+          Restore JSON <input id="restoreJsonInput" type="file" accept="application/json" style="display:none;" />
+        </label>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <span>⌕</span>
+        <input id="q" type="text" placeholder="Filter list by model, category, or note (shortcut: /)..." />
+        <button id="clearQ" type="button">Clear</button>
+      </div>
+      <select id="sortSel">
+        <option value="default">Sort: Default</option>
+        <option value="pin">Pinned First</option>
+        <option value="mrp_desc">MRP: High → Low</option>
+        <option value="mrp_asc">MRP: Low → High</option>
+        <option value="profit_desc">Profit: High → Low</option>
+        <option value="name">Name: A → Z</option>
+      </select>
+      <button id="pinFilterBtn" type="button">★ Pinned Only</button>
+    </div>
+
+    <div id="cats" class="cats"></div>
+
+    <div class="grid">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.82rem;color:var(--muted);">
+          <span id="posLabel">0 of 0</span>
+          <div style="display:flex;gap:6px;">
+            <button id="pinBtn" type="button">☆ Pin</button>
+            <button id="dupBtn" type="button">Duplicate</button>
+            <button id="delBtn" class="danger" type="button">Delete</button>
+          </div>
+        </div>
+        <h2 id="modelTitle" style="margin:8px 0 10px;color:var(--navy-dark);font-size:1.3rem;font-weight:800;">Select a model</h2>
+        <div class="kpis">
+          <div class="kpi"><div class="lbl">MRP</div><div id="mrpVal" class="val">-</div></div>
+          <div class="kpi"><div class="lbl">Web Net Rate</div><div id="webVal" class="val">-</div></div>
+          <div class="kpi dealer-only"><div class="lbl">Purchase Rate</div><div id="purVal" class="val">-</div></div>
+          <div class="kpi dealer-only"><div class="lbl">Profit &amp; Margin</div><div id="profitVal" class="val ok">-</div></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="prevBtn" type="button">← Prev</button>
+          <button id="nextBtn" type="button">Next →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:8px;">Products List</strong>
+        <div id="list" class="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Standalone Preview Modal (fallback if popup blockers block Blob tabs) -->
+  <div id="appModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Standalone App Preview">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="brand-tag">STANDALONE</span>
+          <strong style="font-size:0.9rem;">Dawlance RateFinder Pro Preview</strong>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="modalPopBtn" type="button">Open Blob Tab</button>
+          <button id="closeModalBtn" type="button">Close</button>
+        </div>
+      </div>
+      <iframe id="appFrame" class="modal-frame" title="RateFinder Pro Standalone View"></iframe>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "ratefinder_pro_v4";
+    const CATS = ["ALL", "REF", "DF", "WM", "AWM", "MWO", "AC", "WD", "SDA", "HBO", "DW", "TV", "OTHER"];
+    const SEED = {
+      pdfs: [{ id: "pdf_ntd_costing_dec26", name: "Complete Product Price & On-Invoice Costing List.pdf", count: 361 }],
+      items: [
+        {"id":"c_0","name":"DMB 4467 MiniBar Dawlance","cat":"REF","mrp":40200,"purchase":39899,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_1","name":"9101","cat":"REF","mrp":47500,"purchase":45225,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_2","name":"DSD 4890 Dawlance","cat":"REF","mrp":48000,"purchase":46733,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_3","name":"9106","cat":"REF","mrp":53200,"purchase":50853,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_4","name":"9140 WB E Chrome","cat":"REF","mrp":61200,"purchase":57989,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_5","name":"9149 WB E Chrome","cat":"REF","mrp":68700,"purchase":65526,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_6","name":"9173 WB E Chrome","cat":"REF","mrp":86100,"purchase":84420,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_7","name":"9178 WB E Chrome","cat":"REF","mrp":91200,"purchase":89445,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_8","name":"9140 WB Chrome FH","cat":"REF","mrp":67000,"purchase":63818,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_9","name":"9149 WB Chrome FH","cat":"REF","mrp":71800,"purchase":68642,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_10","name":"9160LF Chrome FH","cat":"REF","mrp":81100,"purchase":74973,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_11","name":"9169 WB Chrome FH","cat":"REF","mrp":87100,"purchase":81003,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_12","name":"9173 WB Chrome FH","cat":"REF","mrp":89100,"purchase":85928,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_13","name":"9178 WB Chrome FH","cat":"REF","mrp":94100,"purchase":90953,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_14","name":"9191 WB Chrome FH","cat":"REF","mrp":99100,"purchase":95978,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_15","name":"9193 WB Chrome FH","cat":"REF","mrp":108300,"purchase":105023,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_16","name":"91999 Chrome FH","cat":"REF","mrp":113200,"purchase":110048,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_17","name":"9140 WB Chrome Pro","cat":"REF","mrp":74700,"purchase":73064,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_18","name":"9149 WB Chrome Pro","cat":"REF","mrp":78500,"purchase":76883,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_19","name":"REF 9140 Chrome Pro Inv Dawlance","cat":"REF","mrp":70700,"purchase":69044,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_20","name":"REF 9149 Chrome Pro Inv Dawlance","cat":"REF","mrp":78600,"purchase":76983,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_21","name":"9160 WB Chrome Pro","cat":"REF","mrp":86700,"purchase":85124,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_22","name":"9169 WB Chrome Pro","cat":"REF","mrp":88100,"purchase":86531,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_23","name":"9173 WB Chrome Pro","cat":"REF","mrp":92600,"purchase":90953,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_24","name":"9178 WB Chrome Pro","cat":"REF","mrp":97600,"purchase":95978,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_25","name":"9191 WB Chrome Pro","cat":"REF","mrp":102600,"purchase":101003,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_26","name":"9193 WB Chrome Pro","cat":"REF","mrp":111100,"purchase":109545,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_27","name":"91999 WB Chrome Pro","cat":"REF","mrp":121100,"purchase":119595,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_28","name":"REF 9140WB D Solar Line Hairline Silver","cat":"REF","mrp":81700,"purchase":80099,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_29","name":"REF 9149WB D Solar Line Hairline Silver","cat":"REF","mrp":87700,"purchase":86129,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_30","name":"REF 9173 Acce Coral Red Dawlance","cat":"REF","mrp":93500,"purchase":91355,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_31","name":"REF 9178 Acce Coral Red Dawlance","cat":"REF","mrp":98500,"purchase":96480,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_32","name":"REF 9191 Acce Coral Red","cat":"REF","mrp":103500,"purchase":102008,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_33","name":"REF 9193 Acce Coral Red","cat":"REF","mrp":109000,"purchase":107535,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_34","name":"91999 Acce Coral Red","cat":"REF","mrp":116000,"purchase":114570,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_35","name":"REF 9160LF IceMax Midnight Red/Blue/Mist Green","cat":"REF","mrp":84700,"purchase":83114,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_36","name":"REF 9169WB IceMax Midnight Red/Blue/Mist Green","cat":"REF","mrp":89200,"purchase":87636,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_37","name":"REF 9173WB IceMax Midnight Red/Blue/Mist Green","cat":"REF","mrp":96000,"purchase":93666,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_38","name":"REF 9178LF IceMax Midnight Red/Blue/Mist Green","cat":"REF","mrp":101000,"purchase":98993,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_39","name":"9140 WB Avante GD","cat":"REF","mrp":72200,"purchase":70551,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_40","name":"9149 WB Avante GD","cat":"REF","mrp":77700,"purchase":76078,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_41","name":"9160LF Avante GD","cat":"REF","mrp":83700,"purchase":82109,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_42","name":"9169 WB Avante GD","cat":"REF","mrp":90700,"purchase":89144,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_43","name":"9173 WB Avante GD","cat":"REF","mrp":96400,"purchase":94470,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_44","name":"9178 WB Avante GD","cat":"REF","mrp":102100,"purchase":100500,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_45","name":"9191 WB Avante GD","cat":"REF","mrp":107300,"purchase":105525,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_46","name":"9193 WB Avante GD","cat":"REF","mrp":113100,"purchase":111555,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_47","name":"91999 Avante GD","cat":"REF","mrp":122100,"purchase":120600,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_48","name":"REF 9173WB Acce Pro (Crimson Red & Meadow Green)","cat":"REF","mrp":98000,"purchase":96480,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_49","name":"REF 9178LF Acce Pro (Crimson Red & Meadow Green)","cat":"REF","mrp":103000,"purchase":101505,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_50","name":"REF 9191WB Acce Pro (Crimson Red & Meadow Green)","cat":"REF","mrp":109000,"purchase":107535,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_51","name":"REF 9193 Acce Pro (Crimson Red & Meadow Green)","cat":"REF","mrp":114000,"purchase":112560,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_52","name":"91999 Acce Pro (Crimson Red & Meadow Green)","cat":"REF","mrp":123000,"purchase":121605,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_53","name":"9160 WB Avante+ GD INV","cat":"REF","mrp":87700,"purchase":86129,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_54","name":"9169 WB Avante+ GD INV","cat":"REF","mrp":94700,"purchase":93164,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_55","name":"9173 WB Avante+ GD INV","cat":"REF","mrp":101600,"purchase":99998,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_56","name":"9178 WB Avante+ GD INV","cat":"REF","mrp":109100,"purchase":107535,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_57","name":"9191 WB Avante+ GD INV","cat":"REF","mrp":114100,"purchase":112560,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_58","name":"9193 WB Avante+ GD INV","cat":"REF","mrp":119300,"purchase":117585,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_59","name":"91999 Avante+ GD INV","cat":"REF","mrp":130600,"purchase":128640,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_60","name":"REF 9160 Avante+ CLOUD WHITE","cat":"REF","mrp":93700,"purchase":92159,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_61","name":"REF 9169 Avante+ CLOUD WHITE","cat":"REF","mrp":98700,"purchase":97184,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_62","name":"REF 9173 Avante+ CLOUD WHITE","cat":"REF","mrp":102500,"purchase":101003,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_63","name":"REF 9178 Avante+ CLOUD WHITE","cat":"REF","mrp":110000,"purchase":108540,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_64","name":"9191 WB Avante+ GD INV Cloud white","cat":"REF","mrp":117500,"purchase":115575,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_65","name":"9193 WB Avante+ GD INV Cloud white","cat":"REF","mrp":122200,"purchase":120600,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_66","name":"91999 Avante+ GD INV Cloud white","cat":"REF","mrp":133500,"purchase":131655,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_67","name":"REF 9173WB DigitalPro Magnetic (Red & Green)","cat":"REF","mrp":103500,"purchase":100299,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_68","name":"REF 9178LF DigitalPro Magnetic (Red & Green)","cat":"REF","mrp":107000,"purchase":104520,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_69","name":"REF 9191WB DigitalPro Magnetic (Red & Green)","cat":"REF","mrp":112500,"purchase":110550,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_70","name":"REF 9193LF DigitalPro Magnetic (Red & Green)","cat":"REF","mrp":118500,"purchase":117083,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_71","name":"REF 91999 DigitalPro Magnetic (Red & Green)","cat":"REF","mrp":127500,"purchase":125424,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_72","name":"REF 9173 Graze+ Gem Black","cat":"REF","mrp":108000,"purchase":106530,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_73","name":"REF 9178 Graze+ Gem Black","cat":"REF","mrp":113500,"purchase":112058,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_74","name":"REF 9191 Graze+ Gem Black","cat":"REF","mrp":118000,"purchase":116580,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_75","name":"REF 9193 Graze+ Gem Black","cat":"REF","mrp":122000,"purchase":120600,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_76","name":"REF 91999 Graze+ Gem Black","cat":"REF","mrp":133000,"purchase":131655,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_77","name":"REF 9193LF AVANTE+ IOT","cat":"REF","mrp":128500,"purchase":126630,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_78","name":"REF 91999 AVANTE+ IOT","cat":"REF","mrp":140600,"purchase":138680,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_79","name":"DFD 900 GD","cat":"REF","mrp":255700,"purchase":248939,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_80","name":"DF-200 ES SD (Wicker cham)","cat":"DF","mrp":76500,"purchase":72511,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_81","name":"DF-200 GD (Checker cham)","cat":"DF","mrp":78500,"purchase":74018,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_82","name":"DF-200 D Solar Line ARC-White","cat":"DF","mrp":86900,"purchase":85827,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_83","name":"DF-200 Stucco","cat":"DF","mrp":74500,"purchase":69496,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_84","name":"DF-300 Stucco","cat":"DF","mrp":79600,"purchase":75124,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_85","name":"DF-400 Stucco","cat":"DF","mrp":84700,"purchase":80249,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_86","name":"DF-400 SD EDS","cat":"DF","mrp":80000,"purchase":75023,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_87","name":"DF-400 Commercial","cat":"DF","mrp":103000,"purchase":99998,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_88","name":"DF-500 DD","cat":"DF","mrp":99000,"purchase":94118,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_89","name":"DF-200 SD Inverter White","cat":"DF","mrp":80000,"purchase":74219,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_90","name":"DF-300 Inverter","cat":"DF","mrp":87200,"purchase":80752,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_91","name":"DF-400 Inverter","cat":"DF","mrp":93400,"purchase":86983,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_92","name":"DF-500 DD Inverter White","cat":"DF","mrp":113000,"purchase":106681,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_93","name":"91998-H Signature Inverter GD","cat":"DF","mrp":116000,"purchase":109545,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_94","name":"91998-H Signature LVS","cat":"DF","mrp":103400,"purchase":98892,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_95","name":"91997-H Signature LVS","cat":"DF","mrp":99300,"purchase":94772,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_96","name":"91998-H Signature Inverter","cat":"DF","mrp":113000,"purchase":106530,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_97","name":"91997-H Signature Inverter","cat":"DF","mrp":108400,"purchase":101907,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_98","name":"91998-H Convertible LVS","cat":"DF","mrp":112000,"purchase":107033,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_99","name":"91997-H Convertible LVS","cat":"DF","mrp":109000,"purchase":104018,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_100","name":"VF-1035WB GD","cat":"DF","mrp":108300,"purchase":104520,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_101","name":"VF 1035WB GD BURGUNDY HONEY-COMB","cat":"DF","mrp":108300,"purchase":99998,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_102","name":"VF 1035WB Avante+ EMERALD GREEN","cat":"DF","mrp":109000,"purchase":102711,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_103","name":"VF 1035WB GD CLOUD WHITE","cat":"DF","mrp":110000,"purchase":101706,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_104","name":"VF-1045 CVT","cat":"DF","mrp":236100,"purchase":231954,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_105","name":"VF1045 -CVT (new)","cat":"DF","mrp":206100,"purchase":200799,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_106","name":"DS 6080 C Spinner Clear Lid (Black/Grey)","cat":"WM","mrp":21200,"purchase":19748,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_107","name":"DW 6000","cat":"WM","mrp":20900,"purchase":19397,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_108","name":"DS-6010","cat":"WM","mrp":20900,"purchase":19296,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_109","name":"DS 9000 Spinner Grey Black","cat":"WM","mrp":28700,"purchase":27286,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_110","name":"DW 80085 OPAQUE LID","cat":"WM","mrp":21200,"purchase":20341,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_111","name":"DW 90100 W Washer","cat":"WM","mrp":25400,"purchase":24221,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_112","name":"DW 10115 Washer Black Opaque Lid","cat":"WM","mrp":25800,"purchase":24221,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_113","name":"DW 10115 C Washer Clear Lid Dawlance","cat":"WM","mrp":27200,"purchase":25577,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_114","name":"DW 14150 WASHER BLACK OPAQUE LID","cat":"WM","mrp":32800,"purchase":31055,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_115","name":"DW 14150 C WASHER CLEAR LID","cat":"WM","mrp":33400,"purchase":31658,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_116","name":"DW 14145 C WASHER CLEAR LID","cat":"WM","mrp":33400,"purchase":31758,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_117","name":"DW 14145 BG WASHER GLASS LID","cat":"WM","mrp":35400,"purchase":33768,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_118","name":"DW 10095 GB Twin Tub Black Lid","cat":"WM","mrp":32600,"purchase":31155,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_119","name":"DW 10090 BLACK OPAQUE LID Twin Tub","cat":"WM","mrp":37700,"purchase":36381,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_120","name":"DW 90080 Twin Tub Black Opaque Lid","cat":"WM","mrp":36850,"purchase":36180,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_121","name":"DW 11095 C Twin Tub Clear lid","cat":"WM","mrp":44300,"purchase":42763,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_122","name":"DW 11100 C Twin Tub Clear lid","cat":"WM","mrp":43000,"purchase":41155,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_123","name":"DW 11095 BG Twin Tub Black Glass Lid Daw","cat":"WM","mrp":45900,"purchase":44321,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_124","name":"DW 15140 TWIN TUB BLACK OPAQUE LID","cat":"WM","mrp":49800,"purchase":48140,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_125","name":"DW 15140 C TWIN TUB CLEAR LID","cat":"WM","mrp":51800,"purchase":50250,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_126","name":"DW 15135 C TWIN TUB CLEAR LID","cat":"WM","mrp":50900,"purchase":49245,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_127","name":"DWT 9057 EZ Platinum Grey Dawlance","cat":"AWM","mrp":52600,"purchase":51637,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_128","name":"WM DWT 155 C LVS+ (CHAMPAGNE)","cat":"AWM","mrp":90900,"purchase":82812,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_129","name":"AWM DWT 255 CLEAR LID (WHITE)","cat":"AWM","mrp":55000,"purchase":54572,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_130","name":"AWM DWT 255 ES (WHITE)","cat":"AWM","mrp":66700,"purchase":56079,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_131","name":"DWT 9540","cat":"AWM","mrp":66000,"purchase":62813,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_132","name":"DWT 9560","cat":"AWM","mrp":78000,"purchase":70350,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_133","name":"AWM DWT 1165 PL","cat":"AWM","mrp":88900,"purchase":78692,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_134","name":"DWT 1166 ADS+","cat":"AWM","mrp":100900,"purchase":87837,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_135","name":"DWT 260 C LVS+","cat":"AWM","mrp":84500,"purchase":75576,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_136","name":"DWT 260 S LVS+","cat":"AWM","mrp":84500,"purchase":75576,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_137","name":"DWT 270 C LVS+","cat":"AWM","mrp":100050,"purchase":86028,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_138","name":"DWT 270 S LVS+","cat":"AWM","mrp":100050,"purchase":86028,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_139","name":"DWT-11467 ES","cat":"AWM","mrp":75500,"purchase":68139,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_140","name":"AWM DWT 1470 PL","cat":"AWM","mrp":103650,"purchase":89847,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_141","name":"AWM DWT 14470","cat":"AWM","mrp":99400,"purchase":88842,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_142","name":"DWT 1006 Mystic Grey Dawlance","cat":"AWM","mrp":91000,"purchase":78390,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_143","name":"DWT 1016 DDM INV PRIMA Dawlance","cat":"AWM","mrp":107700,"purchase":94671,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_144","name":"DWT 1580 INV C Glow","cat":"AWM","mrp":133300,"purchase":121907,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_145","name":"DWT-1775","cat":"AWM","mrp":140350,"purchase":128339,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_146","name":"DWF 7310 INV Manhattan Grey DAWLANCE","cat":"AWM","mrp":131500,"purchase":107033,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_147","name":"DWF 85-1214 MG INV Dawlance","cat":"AWM","mrp":136000,"purchase":134469,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_148","name":"DWF 95-1415 MG INV Dawlance","cat":"AWM","mrp":141000,"purchase":139494,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_149","name":"DWF 105-1415 MG INV Dawlance","cat":"AWM","mrp":146000,"purchase":142710,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_150","name":"DWD 107-1414 MG INV Dawlance","cat":"AWM","mrp":161000,"purchase":156278,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_151","name":"MD 15","cat":"MWO","mrp":17350,"purchase":16633,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_152","name":"DW 220 S","cat":"MWO","mrp":18750,"purchase":18040,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_153","name":"DW-210 SOLO WHITE","cat":"MWO","mrp":18900,"purchase":18191,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_154","name":"MD-4 Black","cat":"MWO","mrp":18650,"purchase":17939,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_155","name":"MD-4 White","cat":"MWO","mrp":18200,"purchase":17487,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_156","name":"MD-10","cat":"MWO","mrp":18050,"purchase":17336,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_157","name":"DW-210 S PRO","cat":"MWO","mrp":19450,"purchase":18743,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_158","name":"MD-7","cat":"MWO","mrp":18150,"purchase":17437,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_159","name":"DW-295","cat":"MWO","mrp":20850,"purchase":20150,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_160","name":"MD 20 INV","cat":"MWO","mrp":18650,"purchase":17939,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_161","name":"DW ME 2018 Dawlance","cat":"MWO","mrp":18050,"purchase":17336,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_162","name":"DW 230 QB Dawlance","cat":"MWO","mrp":21750,"purchase":21055,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_163","name":"DW 232 QB Dawlance","cat":"MWO","mrp":21250,"purchase":20552,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_164","name":"DW-297 GSS","cat":"MWO","mrp":24550,"purchase":23869,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_165","name":"DW-374","cat":"MWO","mrp":27300,"purchase":26633,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_166","name":"DW-388","cat":"MWO","mrp":26400,"purchase":25728,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_167","name":"DW-390 S Dawlance","cat":"MWO","mrp":24750,"purchase":24070,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_168","name":"DW-393 G Dawlance","cat":"MWO","mrp":30200,"purchase":29547,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_169","name":"DW-393 GSS","cat":"MWO","mrp":32200,"purchase":31557,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_170","name":"DW-132 S","cat":"MWO","mrp":33100,"purchase":32462,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_171","name":"MWO DW-299DS","cat":"MWO","mrp":26200,"purchase":25527,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_172","name":"MWO DW-330DS","cat":"MWO","mrp":30600,"purchase":29949,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_173","name":"DW-128G","cat":"MWO","mrp":35600,"purchase":34974,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_174","name":"DW-133 G","cat":"MWO","mrp":37400,"purchase":36783,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_175","name":"DW-133 RG Dawlance","cat":"MWO","mrp":33400,"purchase":32763,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_176","name":"DW-131HP","cat":"MWO","mrp":38200,"purchase":37587,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_177","name":"DW 395 HCG","cat":"MWO","mrp":29750,"purchase":29095,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_178","name":"DW-136G","cat":"MWO","mrp":36700,"purchase":36080,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_179","name":"DW-115 CHZP","cat":"MWO","mrp":40700,"purchase":35075,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_180","name":"DW-142HZP","cat":"MWO","mrp":44300,"purchase":43718,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_181","name":"DW-162HZP","cat":"MWO","mrp":47300,"purchase":46733,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_182","name":"MWO DW-525AF","cat":"MWO","mrp":43200,"purchase":42612,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_183","name":"DW 530 - AF","cat":"MWO","mrp":44100,"purchase":43517,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_184","name":"DW-550 AF","cat":"MWO","mrp":49300,"purchase":48240,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_185","name":"DW 560 INV","cat":"MWO","mrp":58800,"purchase":57386,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_186","name":"Chillex Inverter 15","cat":"AC","mrp":103000,"purchase":97485,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_187","name":"Chillex Inverter 30","cat":"AC","mrp":121000,"purchase":112460,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_188","name":"Cruise Plus Inverter 15","cat":"AC","mrp":103000,"purchase":97485,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_189","name":"Cruise Plus Inverter 30","cat":"AC","mrp":121000,"purchase":112460,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_190","name":"Aeromax Inverter 15","cat":"AC","mrp":106000,"purchase":100500,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_191","name":"Aeromax Inverter 30","cat":"AC","mrp":124000,"purchase":115475,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_192","name":"Sprinter X 15 T3","cat":"AC","mrp":122000,"purchase":116781,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_193","name":"SPRINTER X INVERTER 30 T3 Dawlance","cat":"AC","mrp":149800,"purchase":141404,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_194","name":"Powercon X 15 T3","cat":"AC","mrp":122000,"purchase":116781,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_195","name":"SPLIT AC POWERCON X INVERTER 30 T3","cat":"AC","mrp":149800,"purchase":141404,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_196","name":"INSPIRE PRO INVERTER 15 T3 Dawlance","cat":"AC","mrp":122000,"purchase":116781,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_197","name":"INSPIRE PRO INVERTER 30 T3 Dawlance","cat":"AC","mrp":149800,"purchase":141404,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_198","name":"ENERCON X INVERTER 15 T3 Dawlance","cat":"AC","mrp":122500,"purchase":117284,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_199","name":"ENERCON X INVERTER 30 T3 Dawlance","cat":"AC","mrp":150300,"purchase":141906,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_200","name":"ATMOS COOL INVERTER 15 T3 Dawlance","cat":"AC","mrp":122000,"purchase":116781,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_201","name":"ATMOS COOL INVERTER 30 T3 Dawlance","cat":"AC","mrp":149800,"purchase":141404,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_202","name":"Dual Pro T3 Inverter 15","cat":"AC","mrp":132500,"purchase":126324,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_203","name":"Dual Pro T3 Inverter 30","cat":"AC","mrp":169200,"purchase":161202,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_204","name":"Dual Pro T3 Inverter 45","cat":"AC","mrp":202000,"purchase":194669,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_205","name":"AURA X INVERTER 15","cat":"AC","mrp":123000,"purchase":117786,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_206","name":"AURA X INVERTER 30","cat":"AC","mrp":155500,"purchase":148439,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_207","name":"ECONO+ X INVERTER 15","cat":"AC","mrp":120000,"purchase":114771,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_208","name":"ECONO+ X INVERTER 30","cat":"AC","mrp":154500,"purchase":147434,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_209","name":"ELEGANCE X INVERTER 15","cat":"AC","mrp":123000,"purchase":117786,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_210","name":"ELEGANCE X INVERTER 30","cat":"AC","mrp":156000,"purchase":148941,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_211","name":"Elegance X Inverter 45","cat":"AC","mrp":194000,"purchase":186629,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_212","name":"Elegance Pro Inverter 15","cat":"AC","mrp":126500,"purchase":121304,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_213","name":"ELEGANCE PRO INVERTER 30","cat":"AC","mrp":163500,"purchase":159293,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_214","name":"Glamour + Inverter FS","cat":"AC","mrp":266500,"purchase":247230,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_215","name":"GLAMOUR INVERTER 45 FS Dawlance","cat":"AC","mrp":274000,"purchase":248235,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_216","name":"DAWLANCE GALLANT FS INVERTER 45","cat":"AC","mrp":286500,"purchase":265823,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_217","name":"GALLANT+ INV 45","cat":"AC","mrp":277500,"purchase":256778,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_218","name":"Glacier Pro T3 45","cat":"AC","mrp":253000,"purchase":249944,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_219","name":"Magna T3 Inverter 30 Milky White Plain","cat":"AC","mrp":167000,"purchase":157986,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_220","name":"Magna T3 Inv 30 Milky White Textured Daw","cat":"AC","mrp":167000,"purchase":157986,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_221","name":"Magna T3 Inverter 30 Silver Plain Dawlan","cat":"AC","mrp":169500,"purchase":160499,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_222","name":"Mega Flex Inverter 15 Dawlance","cat":"AC","mrp":126500,"purchase":121304,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_223","name":"MEGA FLEX INV 15 (BLACK/CHAMP/SLIVER)","cat":"AC","mrp":128500,"purchase":123314,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_224","name":"Mega Flex Inverter 30 Dawlance","cat":"AC","mrp":163500,"purchase":156479,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_225","name":"MEGA FLEX INV 30 (BLACK/CHAMP/SLIVER)","cat":"AC","mrp":163300,"purchase":156278,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_226","name":"SPLIT AC HYPER T3 INVERTER 30 - R32 (White)","cat":"AC","mrp":165500,"purchase":156479,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_227","name":"HYPER T3 INVERTER 30 WHITE HOME WHIZ DAW","cat":"AC","mrp":167500,"purchase":158489,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_228","name":"SPLIT AC HYPER T3 INVERTER 30 - R32 (Matt Silver)","cat":"AC","mrp":168000,"purchase":158991,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_229","name":"Prima PurSense Inverter 30 Dawlance","cat":"AC","mrp":175500,"purchase":159896,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_230","name":"Mega T3 Pro Inverter 15","cat":"AC","mrp":130700,"purchase":126525,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_231","name":"Mega T3 Pro Inverter 30","cat":"AC","mrp":170400,"purchase":166227,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_232","name":"Mega T+ Inverter 10 (Cool Only) Dawlance","cat":"AC","mrp":102500,"purchase":82410,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_233","name":"Mega T+ Inverter 10 CO Dawlance","cat":"AC","mrp":99000,"purchase":85224,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_234","name":"Chrome T3 Inverter 30 White Dawlance","cat":"AC","mrp":154000,"purchase":145625,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_235","name":"Chrome+ Inverter 45 (Copper Stamp)","cat":"AC","mrp":193300,"purchase":185724,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_236","name":"Chrome Pro T3 Inverter 30 (Home Whiz)","cat":"AC","mrp":148100,"purchase":139695,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_237","name":"Frost Pro Inverter 15","cat":"AC","mrp":100000,"purchase":94470,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_238","name":"Frost Pro Inverter 30","cat":"AC","mrp":120000,"purchase":111455,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_239","name":"FROST INVERTER 30 WHITE (COOL ONLY) DAWL R32","cat":"AC","mrp":120000,"purchase":111455,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_240","name":"SPLIT AC CHROME INVERTER 20 (CS WB)","cat":"AC","mrp":107000,"purchase":98993,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_241","name":"Chrome+ Inverter 30 White Dawlance","cat":"AC","mrp":124500,"purchase":115977,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_242","name":"Chrome Pro Inverter 30 Dawlance","cat":"AC","mrp":129500,"purchase":121002,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_243","name":"WD-1051 HC WHITE","cat":"WD","mrp":45100,"purchase":38090,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_244","name":"WD-1051 CN GREY","cat":"WD","mrp":42100,"purchase":37788,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_245","name":"WD-1060 FP WHITE","cat":"WD","mrp":43700,"purchase":35577,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_246","name":"WATER DISPENSER WD-1060 WBR SILVER","cat":"WD","mrp":47100,"purchase":43215,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_247","name":"WATER DISPENSER WD-1060 WGR CHAMPAGNE","cat":"WD","mrp":47100,"purchase":43215,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_248","name":"WATER DISPENSER WD-1051 GBR CHAMPAGNE","cat":"WD","mrp":49800,"purchase":44924,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_249","name":"WATER DISPENSER WD-1051 GBR CHAMPAGNE","cat":"WD","mrp":49800,"purchase":44924,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_250","name":"WD-1051 NOIR RED","cat":"WD","mrp":49800,"purchase":44924,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_251","name":"WD-1051 CLOUD WHITE","cat":"WD","mrp":51000,"purchase":46130,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_252","name":"DBD-1034 Bottom load Dawlance","cat":"WD","mrp":47500,"purchase":45527,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_253","name":"Small Domestic Appliances SDA & Air Purifier DBD-1035 Glass Door","cat":"WD","mrp":53800,"purchase":51657,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_254","name":"ELECTRIC KETTLE DWEK-7100","cat":"SDA","mrp":6900,"purchase":6030,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_255","name":"ELECTRIC KETTLE DWEK-7200","cat":"SDA","mrp":7900,"purchase":6633,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_256","name":"ELECTRIC KETTLE DWEK-7210","cat":"SDA","mrp":9400,"purchase":7638,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_257","name":"ELECTRIC KETTLE DWEK-7100","cat":"SDA","mrp":8900,"purchase":7437,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_258","name":"DWEK 4215 White Glow","cat":"SDA","mrp":10100,"purchase":8141,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_259","name":"DWT 4220 W","cat":"SDA","mrp":9900,"purchase":8141,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_260","name":"DWSM 2971 Sandwich Maker Black","cat":"SDA","mrp":10600,"purchase":9748,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_261","name":"Citrus Press DWCJ-8030","cat":"SDA","mrp":8000,"purchase":7136,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_262","name":"DWHJ 4002 В","cat":"SDA","mrp":14400,"purchase":11859,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_263","name":"DWHJ 4002 RB","cat":"SDA","mrp":14400,"purchase":11859,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_264","name":"DWHJ 8002","cat":"SDA","mrp":20400,"purchase":18291,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_265","name":"DWCM 5304 Coffee Machine","cat":"SDA","mrp":67400,"purchase":53265,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_266","name":"Air Fryer DWAF-3013","cat":"SDA","mrp":29900,"purchase":24522,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_267","name":"DWAF 6321 L","cat":"SDA","mrp":26900,"purchase":23366,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_268","name":"Air Fryer DWAF 6322 D","cat":"SDA","mrp":36400,"purchase":28844,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_269","name":"DWAF 3374 B","cat":"SDA","mrp":45900,"purchase":38994,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_270","name":"MULTI COOKER DWMC 3015","cat":"SDA","mrp":39400,"purchase":30954,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_271","name":"DWMC 6511 DAWLANCE","cat":"SDA","mrp":58700,"purchase":50652,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_272","name":"VACUUM DWVC-770 SMT (RED)","cat":"SDA","mrp":24400,"purchase":18894,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_273","name":"VACUUM DWVC-6724 ENJ (BLUE)","cat":"SDA","mrp":36400,"purchase":29145,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_274","name":"DRUM VACUUM CLEANER DWVC 7500","cat":"SDA","mrp":36400,"purchase":28949,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_275","name":"DWVC 70322 WI","cat":"SDA","mrp":40400,"purchase":32562,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_276","name":"DWHB-475 W","cat":"SDA","mrp":9400,"purchase":8744,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_277","name":"DWHB 81762 BX","cat":"SDA","mrp":22300,"purchase":17186,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_278","name":"DWTB-510 W","cat":"SDA","mrp":12700,"purchase":11055,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_279","name":"DWTB-520 В","cat":"SDA","mrp":13400,"purchase":11256,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_280","name":"DWTB-620","cat":"SDA","mrp":15700,"purchase":13367,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_281","name":"DWHP 3021 B","cat":"SDA","mrp":12900,"purchase":10553,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_282","name":"DWHP 3021 W","cat":"SDA","mrp":12900,"purchase":12060,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_283","name":"MEAT MINCER DWMM-6001 W","cat":"SDA","mrp":16400,"purchase":14271,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_284","name":"DWFP 8270 В","cat":"SDA","mrp":19400,"purchase":17387,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_285","name":"DWFP 5240","cat":"SDA","mrp":15400,"purchase":14070,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_286","name":"FOOD PROCESSOR DWFP-5240 W","cat":"SDA","mrp":15400,"purchase":13065,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_287","name":"FOOD PROCESSOR DWFP-8270 В","cat":"SDA","mrp":19400,"purchase":15477,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_288","name":"DRY IRON DWDI 1020 (Black)","cat":"SDA","mrp":8900,"purchase":8342,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_289","name":"DRY IRON DWDI 1020 (WHITE)","cat":"SDA","mrp":8900,"purchase":8342,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_290","name":"DWSI 3122 B PRO PRESS","cat":"SDA","mrp":11900,"purchase":10050,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_291","name":"DWSI 3122 PRO PRESS","cat":"SDA","mrp":12400,"purchase":10352,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_292","name":"DWSI 2322 CX","cat":"SDA","mrp":9500,"purchase":7940,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_293","name":"DWSI 3122 T","cat":"SDA","mrp":11100,"purchase":10050,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_294","name":"DWGS-2316","cat":"SDA","mrp":15400,"purchase":12161,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_295","name":"STEAM IRON DWSI 8000 STEAM PRO","cat":"SDA","mrp":19400,"purchase":15176,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_296","name":"MINI OVEN DWMO 2113 C","cat":"SDA","mrp":20400,"purchase":15779,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_297","name":"DWOT 2515 (Oven Toaster)","cat":"SDA","mrp":22400,"purchase":16985,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_298","name":"DWOT 2515CR (Oven Toaster)","cat":"SDA","mrp":28400,"purchase":21708,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_299","name":"DWMO 4520 CR","cat":"SDA","mrp":32400,"purchase":31155,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_300","name":"DWMO 5222 CR","cat":"SDA","mrp":35400,"purchase":34170,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_301","name":"DWMO 4520 CR Dawlance","cat":"SDA","mrp":32400,"purchase":31155,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_302","name":"DWMO 5222 CR Dawlance","cat":"SDA","mrp":35400,"purchase":34170,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_303","name":"HAIR DRYER (DWHD 2509 R)","cat":"SDA","mrp":8400,"purchase":7136,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_304","name":"HAIR DRYER (DWHD 7082)","cat":"SDA","mrp":9400,"purchase":8040,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_305","name":"HAIR DRYER (DWHD 7081)","cat":"SDA","mrp":15100,"purchase":10452,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_306","name":"HAIR STRAIGHTENER (DWHS 7031)","cat":"SDA","mrp":10400,"purchase":8442,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_307","name":"HAIR STRAIGHTENER (DWHS 7032)","cat":"SDA","mrp":10400,"purchase":8141,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_308","name":"HAIR STRAIGHTENER (DWHS 7033)","cat":"SDA","mrp":10400,"purchase":8442,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_309","name":"HAIR STRAIGHTENER (DWHS 7034)","cat":"SDA","mrp":10900,"purchase":8744,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_310","name":"HAIR STRAIGHTENER (DWHS 7030)","cat":"SDA","mrp":12900,"purchase":10050,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_311","name":"DWMS 6240","cat":"SDA","mrp":2700,"purchase":2311,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_312","name":"DWMC 8030-ZEUS (06 IN ONE CARTONS)","cat":"SDA","mrp":2700,"purchase":2714,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_313","name":"DWMC 9030-ZEUS (06 IN ONE CARTONS)","cat":"SDA","mrp":14032,"purchase":11087,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_314","name":"DWMGK 9030-ZEUS (06 IN ONE CARTONS)","cat":"SDA","mrp":4200,"purchase":3719,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_315","name":"DWAP-400 FS DAWLANCE","cat":"SDA","mrp":33400,"purchase":29447,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_316","name":"HOOD DCB 7530 B","cat":"HBO","mrp":40000,"purchase":32160,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_317","name":"HOODS DCB 7310 S A SERIES","cat":"HBO","mrp":60000,"purchase":46431,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_318","name":"HOOD DCT 9030 S","cat":"HBO","mrp":41000,"purchase":33668,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_319","name":"HOODS DCB 9630 B A SERIES","cat":"HBO","mrp":70000,"purchase":47135,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_320","name":"HOODS DCT 9630 S A SERIES","cat":"HBO","mrp":72000,"purchase":58340,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_321","name":"HOODS DCA 9630 BG A SERIES","cat":"HBO","mrp":111350,"purchase":79094,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_322","name":"HOBS DHM 370 SN A SERIES","cat":"HBO","mrp":50000,"purchase":38391,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_323","name":"HOBS DHM 390 SN A SERIES","cat":"HBO","mrp":53000,"purchase":40904,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_324","name":"HOBS DHG 380 BN A SERIES","cat":"HBO","mrp":45000,"purchase":32160,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_325","name":"HOBS DHG 390 BN A SERIES","cat":"HBO","mrp":51000,"purchase":39195,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_326","name":"DHM 590 SI Dawlance","cat":"HBO","mrp":41700,"purchase":41909,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_327","name":"HOBS DHM 590 SI A SERIES","cat":"HBO","mrp":75000,"purchase":56582,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_328","name":"HOBS DHG 590 BI A SERIES","cat":"HBO","mrp":41800,"purchase":42009,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_329","name":"DBMO 25 BG SERIES","cat":"HBO","mrp":52100,"purchase":42311,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_330","name":"DBMO 25 IG SERIES","cat":"HBO","mrp":53000,"purchase":43215,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_331","name":"BUILT-IN OVEN DBE 208110 B A SERIES","cat":"HBO","mrp":102900,"purchase":79898,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_332","name":"BUILT-IN OVEN DBE 208110 SA SERIES","cat":"HBO","mrp":75000,"purchase":57285,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_333","name":"BUILT-IN OVEN DBM 208110 MA SERIES","cat":"HBO","mrp":98500,"purchase":75576,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_334","name":"BUILT-IN OVEN DBM 208120 B A SERIES","cat":"HBO","mrp":127300,"purchase":104018,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_335","name":"DBG 21810 B TRADING BRANDS","cat":"HBO","mrp":112900,"purchase":85928,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_336","name":"DBG 21810 S TRADING BRANDS","cat":"HBO","mrp":116000,"purchase":88842,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_337","name":"DDW 868 CT B Dawlance","cat":"DW","mrp":94500,"purchase":80601,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_338","name":"DDW 14952 S INV","cat":"DW","mrp":169500,"purchase":152258,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_339","name":"DDW 1471 LINV","cat":"DW","mrp":185900,"purchase":166730,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_340","name":"DDW 1470 GB INV","cat":"DW","mrp":200500,"purchase":181403,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_341","name":"Kore QLED HD Google TV 32\"","cat":"TV","mrp":61900,"purchase":53667,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_342","name":"Kore QLED FHD Google TV 40\"","cat":"TV","mrp":78300,"purchase":69647,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_343","name":"Kore QLED FHD Google TV 43\"","cat":"TV","mrp":85700,"purchase":77586,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_344","name":"PrisMAX+ G120Hz QLED Google TV 50\"","cat":"TV","mrp":117000,"purchase":96983,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_345","name":"PrisMAX+ G120Hz QLED Google TV 55\"","cat":"TV","mrp":141000,"purchase":118590,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_346","name":"PrisMAX+ G120Hz QLED Google TV 65\"","cat":"TV","mrp":195600,"purchase":170951,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_347","name":"PrisMAX+ G120Hz QLED Google TV 75\"","cat":"TV","mrp":287500,"purchase":250748,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_348","name":"Canvas X UHD Google TV 50\"","cat":"TV","mrp":98000,"purchase":87938,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_349","name":"Canvas X UHD Google TV 55\"","cat":"TV","mrp":106500,"purchase":101003,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_350","name":"Canvas X UHD Google TV 65\"","cat":"TV","mrp":168900,"purchase":152660,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_351","name":"43G3AP UHD 4K","cat":"TV","mrp":88500,"purchase":75878,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_352","name":"50G3AP UHD 4K","cat":"TV","mrp":107500,"purchase":99998,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_353","name":"55G3AP UHD 4K","cat":"TV","mrp":131500,"purchase":118088,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_354","name":"65G3A PRO - 4K UHD TV CKD Dawlance","cat":"TV","mrp":194400,"purchase":175775,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_355","name":"APOLLO 144HZ QLED GOOGLE TV 55\"","cat":"TV","mrp":139000,"purchase":122610,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_356","name":"APOLLO 144HZ QLED GOOGLE TV 65\"","cat":"TV","mrp":199000,"purchase":175875,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_357","name":"55 Delta - QLED Dawlance","cat":"TV","mrp":177200,"purchase":157986,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_358","name":"65 Delta - QLED Dawlance","cat":"TV","mrp":249400,"purchase":222005,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_359","name":"75 Delta SE - 4K UHD Dawlance","cat":"TV","mrp":319800,"purchase":287732,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false},
+        {"id":"c_360","name":"65 Echo - OLED Dawlance","cat":"TV","mrp":476000,"purchase":387930,"webRate":null,"pdfId":"pdf_ntd_costing_dec26","note":"","pinned":false}
+      ]
+    };
+
+    const IS_STANDALONE_COPY = new URLSearchParams(window.location.search).get("standalone") === "1";
+    let state = { items: [], customerView: false, cat: "ALL", pinnedOnly: false, sort: "default", selectedId: null, lastImportedIds: [] };
+    let activeBlobUrl = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function fmt(n) {
+      if (n === null || n === undefined || n === "" || Number.isNaN(Number(n))) return "-";
+      return "Rs " + Number(n).toLocaleString();
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ items: state.items, customerView: state.customerView }));
+      } catch (_) {}
+    }
+
+    function loadSeed() {
+      state.items = SEED.items.map(x => ({ ...x, note: x.note || "", pinned: Boolean(x.pinned) }));
+      state.selectedId = state.items[0]?.id || null;
+      save();
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.items) && parsed.items.length) {
+            state.items = parsed.items;
+            state.customerView = Boolean(parsed.customerView);
+            state.selectedId = state.items[0]?.id || null;
+            return;
+          }
+        }
+      } catch (_) {}
+      loadSeed();
+    }
+
+    function filtered() {
+      const q = document.getElementById("q").value.trim().toLowerCase();
+      let list = state.items.filter(it =>
+        (state.cat === "ALL" || it.cat === state.cat) &&
+        (!state.pinnedOnly || it.pinned) &&
+        (!q || (it.name || "").toLowerCase().includes(q) || (it.cat || "").toLowerCase().includes(q) || (it.note || "").toLowerCase().includes(q))
+      );
+      const profit = it => Number(it.mrp || 0) - Number(it.purchase || 0);
+      if (state.sort === "pin") list = [...list].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+      else if (state.sort === "mrp_desc") list = [...list].sort((a, b) => Number(b.mrp || 0) - Number(a.mrp || 0));
+      else if (state.sort === "mrp_asc") list = [...list].sort((a, b) => Number(a.mrp || 0) - Number(b.mrp || 0));
+      else if (state.sort === "profit_desc") list = [...list].sort((a, b) => profit(b) - profit(a));
+      else if (state.sort === "name") list = [...list].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      return list;
+    }
+
+    function syncQuickForm(item) {
+      if (!item) {
+        document.getElementById("quickBadge").textContent = "Type model name to pick or add as new";
+        return;
+      }
+      document.getElementById("quickModel").value = item.name;
+      document.getElementById("quickCat").value = item.cat || "OTHER";
+      document.getElementById("quickMrp").value = item.mrp ?? "";
+      document.getElementById("quickPurchase").value = item.purchase ?? "";
+      document.getElementById("quickWeb").value = item.webRate ?? "";
+      document.getElementById("quickNote").value = item.note || "";
+      document.getElementById("quickBadge").textContent = `Selected: ${item.cat}`;
+    }
+
+    function render() {
+      document.getElementById("cats").innerHTML = CATS.map(c => `<button type="button" class="cat ${state.cat === c ? "on" : ""}" data-c="${c}">${c}</button>`).join("");
+      document.querySelectorAll("#cats button").forEach(b => b.addEventListener("click", () => { state.cat = b.dataset.c; render(); }));
+
+      const matches = filtered();
+      const cur = matches.find(x => x.id === state.selectedId) || matches[0] || null;
+      if (cur) state.selectedId = cur.id;
+
+      document.getElementById("counter").textContent = `${matches.length} / ${state.items.length} models`;
+      document.getElementById("posLabel").textContent = cur ? `${matches.indexOf(cur) + 1} of ${matches.length}` : "0 of 0";
+      document.getElementById("modelTitle").textContent = cur ? cur.name : "No match";
+      document.getElementById("mrpVal").textContent = cur ? fmt(cur.mrp) : "-";
+      document.getElementById("webVal").textContent = cur && cur.webRate ? fmt(cur.webRate) : "N/A";
+      document.querySelectorAll(".dealer-only").forEach(el => el.classList.toggle("hidden", state.customerView));
+
+      const cvBtn = document.getElementById("cvBtn");
+      cvBtn.textContent = `Customer View: ${state.customerView ? "ON" : "OFF"}`;
+      cvBtn.classList.toggle("active", state.customerView);
+
+      if (cur && !state.customerView) {
+        const prof = Number(cur.mrp || 0) - Number(cur.purchase || 0);
+        const pct = Number(cur.mrp) ? ((prof / Number(cur.mrp)) * 100).toFixed(1) : "0.0";
+        document.getElementById("purVal").textContent = fmt(cur.purchase);
+        const pEl = document.getElementById("profitVal");
+        pEl.textContent = `${fmt(prof)} (${pct}%)`;
+        pEl.className = "val " + (prof >= 0 ? "ok" : "neg");
+      }
+      document.getElementById("pinBtn").textContent = cur && cur.pinned ? "★ Pinned" : "☆ Pin";
+
+      const listEl = document.getElementById("list");
+      listEl.innerHTML = matches.slice(0, 180).map(item => `
+        <div class="row ${cur && item.id === cur.id ? "active" : ""}" data-id="${item.id}">
+          <div>
+            <div style="font-weight:700;font-size:0.9rem;">${item.pinned ? "★ " : ""}${item.name}</div>
+            <div style="font-size:0.75rem;color:var(--muted);">${item.cat}${!state.customerView ? " · Pur: " + fmt(item.purchase) : ""}${item.note ? " · " + item.note : ""}</div>
+          </div>
+          <div style="font-weight:800;">${fmt(item.mrp)}</div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll(".row").forEach(r => r.addEventListener("click", () => {
+        state.selectedId = r.dataset.id;
+        syncQuickForm(state.items.find(x => x.id === state.selectedId));
+        render();
+      }));
+    }
+
+    // Open App launcher: tries Blob tab first, falls back to standalone preview modal
+    function createStandaloneBlobUrl() {
+      if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+      const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([html], { type: "text/html" });
+      activeBlobUrl = URL.createObjectURL(blob);
+      return activeBlobUrl;
+    }
+
+    function openStandaloneApp(forceModal = false) {
+      try {
+        const url = createStandaloneBlobUrl();
+        if (!forceModal && !IS_STANDALONE_COPY) {
+          const win = window.open(url, "_blank", "noopener");
+          if (win) {
+            toast("Opened standalone app tab");
+            return;
+          }
+        }
+        const frame = document.getElementById("appFrame");
+        frame.src = url;
+        document.getElementById("appModal").classList.add("open");
+        toast("Opened standalone preview modal");
+      } catch (_) {
+        toast("Unable to launch standalone preview");
+      }
+    }
+
+    document.getElementById("openAppBtn").addEventListener("click", () => openStandaloneApp(false));
+    document.getElementById("modalPopBtn").addEventListener("click", () => {
+      const url = createStandaloneBlobUrl();
+      window.open(url, "_blank", "noopener");
+    });
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      document.getElementById("appModal").classList.remove("open");
+      document.getElementById("appFrame").src = "about:blank";
+    });
+
+    // Quick Rate Update autocomplete + Add as New Model
+    const quickInput = document.getElementById("quickModel");
+    const suggestBox = document.getElementById("suggestBox");
+    function renderSuggest() {
+      const raw = quickInput.value.trim();
+      const term = raw.toLowerCase();
+      if (!term) return suggestBox.classList.remove("open");
+      const hits = state.items.filter(x => (x.name || "").toLowerCase().includes(term)).slice(0, 12);
+      const exact = hits.some(x => (x.name || "").toLowerCase() === term);
+      const hitRows = hits.map(h => `<div class="suggest-item" data-id="${h.id}"><span><strong>${h.name}</strong> <small style="color:var(--muted);">(${h.cat})</small></span><strong>${fmt(h.mrp)}</strong></div>`).join("");
+      const addRow = exact ? "" : `<div class="suggest-item add-new" data-add="1">+ Add "${raw}" as New Model</div>`;
+      suggestBox.innerHTML = hitRows + addRow;
+      suggestBox.classList.add("open");
+      suggestBox.querySelectorAll(".suggest-item").forEach(el => el.addEventListener("click", () => {
+        if (el.dataset.add) document.getElementById("quickAddBtn").click();
+        else {
+          state.selectedId = el.dataset.id;
+          syncQuickForm(state.items.find(x => x.id === el.dataset.id));
+          render();
+        }
+        suggestBox.classList.remove("open");
+      }));
+    }
+    quickInput.addEventListener("input", renderSuggest);
+    quickInput.addEventListener("focus", renderSuggest);
+    document.addEventListener("click", e => { if (!e.target.closest(".field")) suggestBox.classList.remove("open"); });
+
+    document.getElementById("quickSaveBtn").addEventListener("click", () => {
+      const cur = state.items.find(x => x.id === state.selectedId);
+      if (!cur) return toast("Select a model first");
+      cur.name = quickInput.value.trim() || cur.name;
+      cur.cat = document.getElementById("quickCat").value;
+      cur.mrp = Number(document.getElementById("quickMrp").value || 0);
+      if (!state.customerView) cur.purchase = Number(document.getElementById("quickPurchase").value || 0);
+      const w = document.getElementById("quickWeb").value.trim();
+      cur.webRate = w === "" ? null : Number(w);
+      cur.note = document.getElementById("quickNote").value.trim();
+      save(); render(); toast("Model rates updated");
+    });
+
+    document.getElementById("quickAddBtn").addEventListener("click", () => {
+      const name = quickInput.value.trim();
+      if (!name) return toast("Enter model name");
+      const item = {
+        id: "new_" + Date.now(), name, cat: document.getElementById("quickCat").value,
+        mrp: Number(document.getElementById("quickMrp").value || 0),
+        purchase: Number(document.getElementById("quickPurchase").value || 0),
+        webRate: document.getElementById("quickWeb").value ? Number(document.getElementById("quickWeb").value) : null,
+        note: document.getElementById("quickNote").value.trim(), pinned: false
+      };
+      state.items.unshift(item); state.selectedId = item.id;
+      save(); render(); toast("New model added");
+    });
+
+    function togglePanel(id) {
+      ["bulkPanel", "importPanel"].forEach(p => {
+        document.getElementById(p).classList.toggle("open", p === id ? !document.getElementById(p).classList.contains("open") : false);
+      });
+    }
+    document.getElementById("bulkToggle").addEventListener("click", () => togglePanel("bulkPanel"));
+    document.getElementById("importToggle").addEventListener("click", () => togglePanel("importPanel"));
+    document.getElementById("cvBtn").addEventListener("click", () => { state.customerView = !state.customerView; save(); render(); });
+    document.getElementById("pinFilterBtn").addEventListener("click", () => { state.pinnedOnly = !state.pinnedOnly; render(); });
+    document.getElementById("sortSel").addEventListener("change", e => { state.sort = e.target.value; render(); });
+    document.getElementById("q").addEventListener("input", render);
+    document.getElementById("clearQ").addEventListener("click", () => { document.getElementById("q").value = ""; render(); });
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+        e.preventDefault(); document.getElementById("q").focus();
+      } else if (e.key === "Escape") {
+        document.getElementById("appModal").classList.remove("open");
+      }
+    });
+
+    function step(d) {
+      const m = filtered(); if (!m.length) return;
+      const i = Math.max(0, m.findIndex(x => x.id === state.selectedId));
+      state.selectedId = m[(i + d + m.length) % m.length].id;
+      syncQuickForm(state.items.find(x => x.id === state.selectedId));
+      render();
+    }
+    document.getElementById("prevBtn").addEventListener("click", () => step(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => step(1));
+
+    document.getElementById("pinBtn").addEventListener("click", () => {
+      const cur = state.items.find(x => x.id === state.selectedId); if (!cur) return;
+      cur.pinned = !cur.pinned; save(); render();
+    });
+    document.getElementById("dupBtn").addEventListener("click", () => {
+      const cur = state.items.find(x => x.id === state.selectedId); if (!cur) return;
+      const copy = { ...cur, id: "dup_" + Date.now(), name: cur.name + " (Copy)" };
+      state.items.unshift(copy); state.selectedId = copy.id; save(); render(); toast("Model duplicated");
+    });
+    document.getElementById("delBtn").addEventListener("click", () => {
+      const i = state.items.findIndex(x => x.id === state.selectedId); if (i === -1) return;
+      state.items.splice(i, 1); state.selectedId = state.items[i]?.id || state.items[0]?.id || null;
+      save(); render(); toast("Model deleted");
+    });
+
+    document.getElementById("applyBulkBtn").addEventListener("click", () => {
+      const field = document.getElementById("bulkField").value;
+      const mode = document.getElementById("bulkMode").value;
+      const val = Number(document.getElementById("bulkVal").value);
+      if (!val) return toast("Enter a non-zero value");
+      const targetIds = new Set(filtered().map(x => x.id));
+      const adj = n => Math.max(0, Math.round(mode === "pct" ? n * (1 + val / 100) : n + val));
+      state.items.forEach(it => {
+        if (!targetIds.has(it.id)) return;
+        if (field === "mrp" || field === "both") it.mrp = adj(Number(it.mrp || 0));
+        if (field === "purchase" || field === "both") it.purchase = adj(Number(it.purchase || 0));
+        if (field === "webRate" && it.webRate != null) it.webRate = adj(Number(it.webRate));
+      });
+      save(); render(); toast(`Updated ${targetIds.size} models`);
+    });
+
+    document.getElementById("importLinesBtn").addEventListener("click", () => {
+      const lines = document.getElementById("pasteBox").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const added = [];
+      for (const l of lines) {
+        const nums = [...l.matchAll(/\d{1,3}(?:,\d{3})+|\d{4,}/g)];
+        if (nums.length >= 2) {
+          const purchase = Number(nums[nums.length - 1][0].replace(/,/g, ""));
+          const mrp = Number(nums[nums.length - 2][0].replace(/,/g, ""));
+          const name = l.slice(0, nums[nums.length - 2].index).replace(/[|\t]+$/g, "").trim();
+          if (name) added.push({ id: "imp_" + Date.now() + "_" + Math.random().toString(36).slice(2,6), name, cat: "OTHER", mrp, purchase, webRate: null, note: "", pinned: false });
+        }
+      }
+      if (!added.length) return toast("No valid lines found");
+      state.lastImportedIds = added.map(x => x.id);
+      state.items.unshift(...added); state.selectedId = added[0].id;
+      document.getElementById("pasteBox").value = "";
+      save(); render(); toast(`Imported ${added.length} models`);
+    });
+
+    document.getElementById("swapBtn").addEventListener("click", () => {
+      if (!state.lastImportedIds.length) return toast("Nothing to swap");
+      const set = new Set(state.lastImportedIds);
+      state.items.forEach(it => { if (set.has(it.id)) { const t = it.mrp; it.mrp = it.purchase; it.purchase = t; } });
+      save(); render(); toast("Swapped MRP & Purchase");
+    });
+
+    function downloadFile(name, content, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    }
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = [["Name","Category","MRP","Purchase","WebRate","Note"]];
+      state.items.forEach(i => rows.push([i.name, i.cat, i.mrp, i.purchase, i.webRate ?? "", i.note || ""]));
+      downloadFile("dawlance_rates.csv", rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n"), "text/csv");
+    });
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      downloadFile("dawlance_ratefinder_backup.json", JSON.stringify(state.items, null, 2), "application/json");
+    });
+    document.getElementById("restoreJsonInput").addEventListener("change", async e => {
+      const file = e.target.files?.[0]; if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data) && data.length) {
+          state.items = data; state.selectedId = data[0].id; save(); render(); toast(`Restored ${data.length} models`);
+        }
+      } catch (_) {
+        toast("Invalid JSON backup file");
+      }
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY); loadSeed(); syncQuickForm(state.items[0]); render(); toast("Seed restored (361 models)");
+    });
+
+    load();
+    syncQuickForm(state.items.find(x => x.id === state.selectedId));
+    render();
+  </script>
+</body>
+</html>
